@@ -551,7 +551,7 @@
     <!-- ============================================================ -->
     <h2 class="section-header">Why This Exists</h2>
 
-    <p class="prose">Stable-DiffCoder-8B-Instruct tops the benchmarks for 8B code models &mdash; beating Qwen2.5-Coder, CodeLlama, and every other diffusion LLM. But it uses a <strong>non-standard diffusion inference pipeline</strong> that no existing serving framework supports (not vLLM, not Ollama, not TensorRT-LLM).</p>
+    <p class="prose">On the model authors' roughly-8B comparison, Stable-DiffCoder-8B-Instruct leads on MBPP, MHPP and BigCodeBench, though not on HumanEval. Its diffusion sampling loop ships as <strong>custom model code</strong>, not the usual autoregressive decoding path.</p>
 
     <p class="prose">El Barto wraps the custom diffusion generation in a standard <code>/v1/chat/completions</code> endpoint so you can use it with any OpenAI-compatible client.</p>
 
@@ -661,7 +661,7 @@
     <!-- ============================================================ -->
     <h2 class="section-header">Configuration</h2>
 
-    <p class="prose">All settings via environment variables (or <code>.env</code> file &mdash; copy from <code>.env.example</code>):</p>
+    <p class="prose">Settings come from environment variables. At startup the server also reads <code>.env</code> from the folder that holds <code>server.py</code>; variables already set in the environment win. The startup log prints <code>Authentication: ON</code> or <code>OFF</code>. Out-of-range request values get a 422.</p>
 
     <div class="data-table">
       <table>
@@ -706,7 +706,12 @@
           <tr>
             <td><code>ELBARTO_GEN_LENGTH</code></td>
             <td class="default">512</td>
-            <td class="desc">Max output tokens</td>
+            <td class="desc">Output length when the request sets none</td>
+          </tr>
+          <tr>
+            <td><code>ELBARTO_MAX_GEN_LENGTH</code></td>
+            <td class="default">2048</td>
+            <td class="desc">Largest output a request may ask for (1 to 8192)</td>
           </tr>
           <tr>
             <td><code>ELBARTO_BLOCK_LENGTH</code></td>
@@ -716,7 +721,7 @@
           <tr>
             <td><code>ELBARTO_THRESHOLD</code></td>
             <td class="default">None</td>
-            <td class="desc">Early stopping confidence (0.0&ndash;1.0); lower = faster</td>
+            <td class="desc">Confidence threshold (0 to 1) for requests that omit <code>threshold</code></td>
           </tr>
           <tr>
             <td><code>ELBARTO_REMASKING</code></td>
@@ -729,17 +734,17 @@
 
     <h2 class="section-header">Tuning for Speed vs Quality</h2>
 
-    <div class="code-block"><code><span class="comment"># Maximum quality (slow — 512 steps, no early stopping)</span>
-<span class="cmd">ELBARTO_STEPS=512 ELBARTO_THRESHOLD= python server.py</span>
+    <div class="code-block"><code><span class="comment"># Maximum quality (slow: 512 steps, no threshold)</span>
+<span class="cmd">ELBARTO_STEPS=512 python server.py</span>
 
 <span class="comment"># Balanced (default)</span>
 <span class="cmd">ELBARTO_STEPS=256 python server.py</span>
 
-<span class="comment"># Fast mode (fewer steps + early stopping)</span>
-<span class="cmd">ELBARTO_STEPS=128 ELBARTO_THRESHOLD=0.5 python server.py</span>
+<span class="comment"># Fast (fewer steps)</span>
+<span class="cmd">ELBARTO_STEPS=128 python server.py</span>
 
-<span class="comment"># Fastest (aggressive early stopping — "eat my shorts" mode)</span>
-<span class="cmd">ELBARTO_STEPS=64 ELBARTO_THRESHOLD=0.3 python server.py</span></code></div>
+<span class="comment"># Fastest (shorter output too: "eat my shorts" mode)</span>
+<span class="cmd">ELBARTO_GEN_LENGTH=256 ELBARTO_STEPS=64 python server.py</span></code></div>
 
     <!-- ============================================================ -->
     <!-- API REFERENCE -->
@@ -824,7 +829,7 @@
     <ul class="tip-list">
       <li>
         <span class="tag tag-good">AUTO-FIXED</span>
-        <strong>Flash Attention is broken on SM 12.1</strong> &mdash; El Barto auto-patches to use PyTorch's native SDPA, which is actually ~2% faster on Blackwell with cuDNN 9.13+. No action needed.
+        <strong>Flash Attention is broken on SM 12.1</strong> &mdash; El Barto blocks <code>flash_attn</code> imports so PyTorch's native SDPA can be used instead. No action needed.
       </li>
       <li>
         <span class="tag tag-good">AUTO-FIXED</span>
@@ -840,11 +845,10 @@
       </li>
       <li>
         <span class="tag tag-good">BENEFIT</span>
-        <strong>Unified memory is your friend</strong> &mdash; The 15GB model leaves ~113GB free. No CPU-to-GPU transfer overhead.
-      </li>
+        <strong>Unified memory is your friend</strong> &mdash; The model takes about 16.5 GB of the 128GB. No CPU-to-GPU transfer overhead.</li>
       <li>
         <span class="tag tag-good">BENEFIT</span>
-        <strong>Static memory footprint</strong> &mdash; Unlike autoregressive models with growing KV caches, diffusion operates on fixed-size tensors. No OOM surprises mid-generation.
+        <strong>Fixed-size tensors</strong> &mdash; Unlike autoregressive models with growing KV caches, memory use is set by the requested length. The server does not cap that length.
       </li>
       <li>
         <span class="tag tag-warn">WORKAROUND</span>

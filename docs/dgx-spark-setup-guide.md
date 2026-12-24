@@ -97,8 +97,9 @@ Download from HuggingFace or copy from local storage:
 
 ```bash
 # Option A: Download from HuggingFace
-pip install huggingface-hub
+pip install "huggingface-hub<1.0"
 huggingface-cli download ByteDance-Seed/Stable-DiffCoder-8B-Instruct \
+  --revision 10cdaf9b486f1cf0273ad968459dbe2d21a1482a \
   --local-dir ~/models/Stable-DiffCoder-8B-Instruct
 
 # Option B: Copy from NAS/network storage
@@ -113,6 +114,8 @@ rsync -ah --progress /path/to/Stable-DiffCoder-8B-Instruct/ \
 cp .env.example .env
 # Edit .env:
 #   ELBARTO_MODEL_PATH=/home/YOUR_USER/models/Stable-DiffCoder-8B-Instruct
+
+# server.py reads .env from its own folder; the startup log says if auth is ON
 
 source .venv/bin/activate
 python server.py

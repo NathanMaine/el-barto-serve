@@ -1,0 +1,9 @@
+fastapi==0.168.4
+numpy==2.5.5
+pillow==13.0.0
+playwright==1.66.1
+pydantic==2.14.4
+python-dotenv==1.2.4
+torch==2.16.0
+transformers==4.46.2
+uvicorn==0.58.0

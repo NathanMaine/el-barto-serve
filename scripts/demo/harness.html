@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>El Barto Serve demo</title>
+<style>
+  :root { --bg:#0b0f14; --panel:#121821; --line:#243040; --text:#d7e0ea; --dim:#7d8b9c;
+          --green:#8fe34a; --blue:#4cc3ff; --red:#ff6b6b; --amber:#ffc857; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { width:1280px; height:720px; overflow:hidden; background:var(--bg); color:var(--text);
+         font:14px/1.4 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  header { height:46px; display:flex; align-items:center; justify-content:space-between;
+           padding:0 18px; border-bottom:1px solid var(--line); }
+  header b { font-size:17px; color:var(--green); }
+  .stub { border:1px solid var(--amber); color:var(--amber); border-radius:4px; padding:3px 10px;
+          font-weight:600; font-size:13px; }
+  #scene { height:54px; padding:8px 18px 0; }
+  #title { font-size:18px; font-weight:600; }
+  #caption { color:var(--dim); font-size:13px; }
+  main { display:grid; grid-template-columns:840px 1fr; gap:12px; padding:6px 18px 0; height:608px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  #term { padding:12px 14px; height:608px; font:13px/1.38 ui-monospace, Menlo, Consolas, monospace;
+          white-space:pre-wrap; word-break:break-word; }
+  .cmd { color:var(--text); } .ps { color:var(--green); } .res { color:var(--blue); }
+  .ok { color:var(--green); } .bad { color:var(--red); } .dim { color:var(--dim); }
+  .warn { color:var(--amber); }
+  aside { display:grid; grid-template-rows:auto 1fr; gap:12px; height:608px; min-height:0; }
+  #stages { padding:10px 12px; }
+  h2 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin-bottom:6px; }
+  .st { border:1px solid var(--line); border-radius:5px; padding:4px 9px; margin-top:4px;
+        font-size:12.5px; color:var(--dim); }
+  .st.on { border-color:var(--green); color:var(--text); }
+  .st.stop { border-color:var(--red); color:var(--red); font-weight:600; }
+  .st.stubbed.on { border-color:var(--amber); color:var(--amber); }
+  #logbox { padding:10px 12px; min-height:0; display:flex; flex-direction:column; }
+  #log { flex:1; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end;
+         font:11px/1.4 ui-monospace, Menlo, Consolas, monospace; color:var(--dim); }
+  #log div { word-break:break-word; margin-top:3px; flex:none; }
+  #log div.hot { color:var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <span><b>El Barto Serve</b> &nbsp;live API walkthrough</span>
+  <span class="stub" id="badge">STUB MODEL: no weights loaded, generated text is canned</span>
+</header>
+<div id="scene"><div id="title"></div><div id="caption"></div></div>
+<main>
+  <section class="panel" id="term"></section>
+  <aside>
+    <section class="panel" id="stages"><h2>Request path</h2></section>
+    <section class="panel" id="logbox"><h2>Server log (live)</h2><div id="log"></div></section>
+  </aside>
+</main>
+<script>
+  const STAGES = ["Client request", "CORS middleware", "API key check", "Schema validation (Pydantic)",
+                  "Parameter normalization", "model.generate (STUBBED)", "OpenAI-format response"];
+  const $ = id => document.getElementById(id);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const boxes = STAGES.map((name, i) => {
+    const el = document.createElement("div");
+    el.className = "st" + (i === 5 ? " stubbed" : "");
+    el.textContent = name;
+    $("stages").appendChild(el);
+    return el;
+  });
+
+  window.demo = {
+    // Replace the stub labelling when real weights are loaded.
+    realModel(badge) {
+      $("badge").textContent = badge;
+      boxes[5].textContent = "model.generate";
+      boxes[5].classList.remove("stubbed");
+    },
+    scene(title, caption) {
+      $("title").textContent = title;
+      $("caption").textContent = caption;
+      $("term").textContent = "";
+      this.stages([], null);
+      document.querySelectorAll("#log div").forEach(d => d.classList.remove("hot"));
+    },
+    async type(command) {
+      const line = document.createElement("div");
+      const prompt = document.createElement("span");
+      const body = document.createElement("span");
+      prompt.className = "ps";
+      prompt.textContent = "demo@platform:/workspace$ ";
+      body.className = "cmd";
+      line.append(prompt, body);
+      $("term").appendChild(line);
+      for (let i = 0; i < command.length; i += 7) {
+        body.textContent = command.slice(0, i + 7);
+        await sleep(16);
+      }
+    },
+    out(text, cls) {
+      const el = document.createElement("div");
+      el.className = cls || "res";
+      el.textContent = text;
+      $("term").appendChild(el);
+    },
+    // on: indexes passed; stop: index where the request was rejected (or null)
+    stages(on, stop) {
+      boxes.forEach((el, i) => {
+        el.classList.toggle("on", on.includes(i));
+        el.classList.toggle("stop", i === stop);
+      });
+    },
+    log(lines) {
+      lines.forEach(text => {
+        const el = document.createElement("div");
+        el.className = "hot";
+        el.textContent = text;
+        $("log").appendChild(el);
+      });
+    },
+    // Fail loudly if a scene no longer fits the frame.
+    overflow() { const t = $("term"); return t.scrollHeight - t.clientHeight; }
+  };
+</script>
+</body>
+</html>
