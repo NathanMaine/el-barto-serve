@@ -17,6 +17,7 @@ RUN pip install --no-cache-dir \
     "fastapi>=0.104.0" \
     "uvicorn[standard]>=0.24.0" \
     "pydantic>=2.0" \
+    "python-dotenv>=1.0" \
     "numpy<2.0"
 
 COPY server.py .
