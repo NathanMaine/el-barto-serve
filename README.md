@@ -16,6 +16,24 @@ El Barto Serve is an OpenAI-compatible API server for [Stable-DiffCoder](https:/
 
 **What a successful run gives you:** a `POST /v1/chat/completions` request goes in, and a standard `chat.completion` object (or SSE stream) with generated code and token usage comes out, so editor plugins and scripts that speak the OpenAI format can use a diffusion model.
 
+<!-- current-status:start -->
+## Current status
+
+Last update applied: 2026-12-27.
+
+**Changed in this update**
+
+- Updated `.gitignore`.
+
+**Checked**
+
+- On macOS: 29 tests pass.
+
+**Not checked**
+
+- Real inference needs an NVIDIA GPU; tests use a stub model. That part was not tested.
+<!-- current-status:end -->
+
 ## Live API Demo
 
 ![Platform End-to-End Demo](docs/demo/gifs/01-hero-walkthrough.gif)
