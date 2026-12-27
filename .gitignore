@@ -8,3 +8,22 @@ build/
 .cache/
 *.safetensors
 SOCIAL-POST.md
+
+# Added by repo audit
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.log
+.claude/settings.local.json
+*.py[cod]
+venv/
+.pytest_cache/
